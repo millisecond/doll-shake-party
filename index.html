@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Doll shake party</title>
-<meta name="claude:search" content="A music game where two fashion dolls stand on a pink disco stage and you shake them in time to a synth-pop song. First you tap a six-sided die to roll it and pick the matching number from six buttons, with no reading needed; a confetti burst then starts the dancing, and the music pauses every so often for another roll. Shaking a doll or picking a song starts the music on its own. Songs are picked by picture (snail, car, rocket) and the results show a crown over the winner. Tap keys, tap the dolls or grab and wiggle them when the hearts reach the ring to score perfect shakes and build combos. One player can shake both dolls or two players can battle side by side. A rhythm game and dance party toy with disco ball, marquee lights and sparkles.">
+<meta name="claude:search" content="A music game for young children where two fashion dolls on a pink disco stage are shaken in time to nursery rhymes played over a dance beat: Twinkle Twinkle, Baa Baa Black Sheep, Mary Had a Little Lamb, Row Row Row Your Boat and Old MacDonald, each picked by picture. No reading needed: tap a die to roll it and pick the matching number to start, and the music pauses between verses for another roll. Shake the dolls with keys, taps or by wiggling them when the hearts reach the ring; the results show a crown over the winner. A rhythm game and dance party toy with disco ball and sparkles.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
@@ -148,18 +148,47 @@ kbd{font:inherit;font-weight:900;background:var(--card);border-radius:6px;paddin
 const NS='http://www.w3.org/2000/svg';
 const $=id=>document.getElementById(id);
 const svg=$('stage');
+/* Traditional nursery-rhyme tunes (public domain), written as note:length.
+   Length is in steps: eighth notes for sub 2, triplet eighths for sub 3 (Row your boat is in 12/8).
+   ch lists one chord per half bar. reps = how many times the tune plays. */
+const CH={C:[60,64,67,36],F:[60,65,69,41],G:[59,62,67,43]};
 const SONGS=[
-  {name:'Slow sway',bpm:98,prog:[[57,60,64,45],[57,60,65,41],[55,60,64,36],[55,59,62,43]],
-   icon:`<path d="M5,37 Q7,31 13,33 L40,36 Q45,37 42,40 L8,40 Q3,40 5,37Z" fill="#ffd83d"/><path d="M11,33 L8,24 M13,32 L14,23" stroke="#4a0632" stroke-width="2"/><circle cx="8" cy="23" r="2.5" fill="#4a0632"/><circle cx="14" cy="22" r="2.5" fill="#4a0632"/><circle cx="27" cy="24" r="12" fill="#ff86bd" stroke="#4a0632" stroke-width="2"/><path d="M27,24 m-3,0 a3,3 0 1,1 3,3 a6,6 0 1,1 6,-6" fill="none" stroke="#4a0632" stroke-width="2"/>`},
-  {name:'Pink convertible',bpm:118,prog:[[60,64,67,36],[59,62,67,43],[57,60,64,45],[57,60,65,41]],
-   icon:`<path d="M4,31 Q4,24 11,23 L16,16 Q18,13 22,13 L31,13 Q34,13 36,16 L41,23 Q45,24 45,31 L45,34 L4,34Z" fill="#ff2e88"/><path d="M18,22 L21,16 L27,16 L27,22Z M30,22 L30,16 L34,16 L37,22Z" fill="#bff3f0"/><circle cx="13" cy="35" r="5.5" fill="#2b0420"/><circle cx="36" cy="35" r="5.5" fill="#2b0420"/><circle cx="13" cy="35" r="2" fill="#fff"/><circle cx="36" cy="35" r="2" fill="#fff"/>`},
-  {name:'Glitter rush',bpm:136,prog:[[55,59,64,40],[55,60,64,36],[55,59,62,43],[54,57,62,38]],
-   icon:`<path d="M18,31 Q24,47 30,31Z" fill="#ffd83d"/><path d="M16,24 L9,34 L16,31Z M32,24 L39,34 L32,31Z" fill="#ff2e88"/><path d="M24,3 Q35,14 32,31 L16,31 Q13,14 24,3Z" fill="#fff" stroke="#4a0632" stroke-width="2"/><circle cx="24" cy="17" r="4.5" fill="#14b8b0" stroke="#4a0632" stroke-width="1.5"/>`}
+  {name:'Twinkle twinkle little star',bpm:100,sub:2,reps:2,
+   mel:'C4:2 C4:2 G4:2 G4:2 A4:2 A4:2 G4:4 F4:2 F4:2 E4:2 E4:2 D4:2 D4:2 C4:4 G4:2 G4:2 F4:2 F4:2 E4:2 E4:2 D4:4 G4:2 G4:2 F4:2 F4:2 E4:2 E4:2 D4:4 C4:2 C4:2 G4:2 G4:2 A4:2 A4:2 G4:4 F4:2 F4:2 E4:2 E4:2 D4:2 D4:2 C4:4',
+   ch:'C C F C F C G C C F C G C F C G C C F C F C G C',
+   icon:`<path d="M24,4 L29.6,17 L44,18 L33,27.6 L36.4,42 L24,34.4 L11.6,42 L15,27.6 L4,18 L18.4,17Z" fill="#ffd83d" stroke="#b07a00" stroke-width="2" stroke-linejoin="round"/><circle cx="20" cy="24" r="1.8" fill="#4a0632"/><circle cx="28" cy="24" r="1.8" fill="#4a0632"/><path d="M20,29 Q24,32 28,29" stroke="#4a0632" stroke-width="1.8" fill="none" stroke-linecap="round"/>`},
+  {name:'Baa baa black sheep',bpm:104,sub:2,reps:2,
+   mel:'C4:2 C4:2 G4:2 G4:2 A4:1 A4:1 A4:1 A4:1 G4:4 F4:2 F4:2 E4:2 E4:2 D4:2 D4:2 C4:4 G4:2 G4:1 G4:1 F4:2 F4:2 E4:2 E4:1 E4:1 D4:4 G4:2 G4:1 G4:1 F4:1 F4:1 F4:2 E4:1 E4:1 E4:1 E4:1 D4:4 C4:2 C4:2 G4:2 G4:2 A4:1 A4:1 A4:1 A4:1 G4:4 F4:2 F4:2 E4:2 E4:2 D4:2 D4:2 C4:4',
+   ch:'C C F C F C G C C F C G C F C G C C F C F C G C',
+   icon:sheep('#3a3340','#2b2530','#6b6170','')},
+  {name:'Mary had a little lamb',bpm:120,sub:2,reps:4,
+   mel:'E4:2 D4:2 C4:2 D4:2 E4:2 E4:2 E4:4 D4:2 D4:2 D4:4 E4:2 G4:2 G4:4 E4:2 D4:2 C4:2 D4:2 E4:2 E4:2 E4:2 E4:2 D4:2 D4:2 E4:2 D4:2 C4:8',
+   ch:'C C C C G G C C C C C C G G C C',
+   icon:sheep('#fff','#4a0632','#f8d3ba','<path d="M8,30 L5,27 L5,33Z M8,30 L11,27 L11,33Z" fill="#ff2e88"/><circle cx="8" cy="30" r="1.6" fill="#ff2e88"/>')},
+  {name:'Row row row your boat',bpm:84,sub:3,reps:5,
+   mel:'C4:3 C4:3 C4:2 D4:1 E4:3 E4:2 D4:1 E4:2 F4:1 G4:6 C5:1 C5:1 C5:1 G4:1 G4:1 G4:1 E4:1 E4:1 E4:1 C4:1 C4:1 C4:1 G4:2 F4:1 E4:2 D4:1 C4:6',
+   ch:'C C C C C C G C',
+   icon:`<path d="M2,42 Q8,38 14,42 T26,42 T38,42 T50,42" stroke="#14b8b0" stroke-width="3" fill="none"/><line x1="24" y1="7" x2="24" y2="31" stroke="#4a0632" stroke-width="2.5"/><path d="M26,9 L26,28 L40,28Z" fill="#fff" stroke="#4a0632" stroke-width="2" stroke-linejoin="round"/><path d="M6,31 L42,31 L36,40 L12,40Z" fill="#ff2e88"/>`},
+  {name:'Old MacDonald',bpm:126,sub:2,reps:2,
+   mel:'C4:2 C4:2 C4:2 G3:2 A3:2 A3:2 G3:4 E4:2 E4:2 D4:2 D4:2 C4:6 G3:2 C4:2 C4:2 C4:2 G3:2 A3:2 A3:2 G3:4 E4:2 E4:2 D4:2 D4:2 C4:6 G3:1 G3:1 C4:2 C4:2 C4:2 G3:1 G3:1 C4:2 C4:2 C4:4 C4:1 C4:1 C4:2 C4:1 C4:1 C4:2 C4:1 C4:1 C4:1 C4:1 C4:2 C4:2 C4:2 C4:2 C4:2 G3:2 A3:2 A3:2 G3:4 E4:2 E4:2 D4:2 D4:2 C4:8',
+   ch:'C C F C G G C C C C F C G G C C C C C C C C C C C C F C G G C C',
+   icon:`<path d="M7,22 L24,8 L41,22 L41,43 L7,43Z" fill="#e0303f" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><rect x="17" y="28" width="14" height="15" fill="#fff"/><path d="M17,28 L31,43 M31,28 L17,43" stroke="#e0303f" stroke-width="2"/><circle cx="24" cy="19" r="3.5" fill="#fff"/>`}
 ];
+function sheep(wool,line,face,extra){
+  return `<g fill="${wool}" stroke="${line}" stroke-width="1.5"><circle cx="20" cy="22" r="9"/><circle cx="30" cy="20" r="9"/><circle cx="37" cy="28" r="8"/><circle cx="27" cy="31" r="9"/><circle cx="17" cy="30" r="8"/></g>`+
+   `<path d="M18,37 L18,44 M24,38 L24,45 M31,38 L31,45 M36,34 L36,43" stroke="${line}" stroke-width="3" stroke-linecap="round"/>`+
+   `<ellipse cx="10" cy="22" rx="6" ry="7.5" fill="${face}" stroke="${line}" stroke-width="1.5"/><circle cx="8.5" cy="21" r="1.4" fill="${line===`#2b2530`?'#fff':line}"/>`+extra;
+}
+const NOTE={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+SONGS.forEach(s=>{
+  s.spBar=4*s.sub;s.notes={};let k=0;
+  s.mel.split(' ').forEach(tok=>{const [n,d]=tok.split(':');s.notes[k]=[12*(+n[1]+1)+NOTE[n[0]],+d];k+=+d});
+  s.L=k/s.spBar;s.chords=s.ch.split(' ').map(c=>CH[c]);s.bars=2+s.reps*s.L;
+  s.rolls=[];let last=0;for(let i=1;i<s.reps;i++){const b=2+i*s.L;if(b-last>=10){s.rolls.push(b);last=b}}
+});
 const PLAY='<svg viewBox="0 0 24 24"><path d="M7,4 L20,12 L7,20Z" fill="currentColor"/></svg>';
 const STOP='<svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/></svg>';
-const BARS=32;
-let si=1,best={};
+let si=0,best={};
 try{best=JSON.parse(localStorage.getItem('dollshake-best')||'{}')}catch(e){}
 
 /* ---------- stage decoration ---------- */
@@ -257,27 +286,26 @@ function env(g,t,v,dur,a=.004){g.gain.setValueAtTime(.0001,t);g.gain.exponential
 function kick(t){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(160,t);o.frequency.exponentialRampToValueAtTime(42,t+.12);env(g,t,.95,.38,.002);o.connect(g).connect(master);o.start(t);o.stop(t+.4)}
 function nz(t,dur,type,f,v){const s=ctx.createBufferSource();s.buffer=nb;const fl=ctx.createBiquadFilter();fl.type=type;fl.frequency.value=f;const g=ctx.createGain();env(g,t,v,dur,.002);s.connect(fl).connect(g).connect(master);s.start(t,Math.random()*.5);s.stop(t+dur+.02)}
 function tone(t,m,dur,type,v,cut){const o=ctx.createOscillator(),f=ctx.createBiquadFilter(),g=ctx.createGain();o.type=type;o.frequency.value=mf(m);f.type='lowpass';f.frequency.setValueAtTime(cut,t);f.frequency.exponentialRampToValueAtTime(Math.max(200,cut/4),t+dur);env(g,t,v,dur);o.connect(f).connect(g).connect(master);o.start(t);o.stop(t+dur+.05)}
-const ARP=[0,1,2,1,2,0,1,2];
 function playStep(n,t){
-  if(n<0){if(n%2===0)nz(t,.06,'highpass',5000,.35);return}
-  const bar=Math.floor(n/8),pos=n%8,ch=song.prog[bar%4];
-  const brk=bar>=16&&bar<20,intro=bar<4,mel=(bar>=8&&bar<16)||bar>=20;
-  if(pos%2===0&&!brk)kick(t);
-  if((pos===2||pos===6)&&!intro&&!brk){nz(t,.18,'bandpass',1600,.5);nz(t+.012,.12,'bandpass',1100,.3)}
-  if(pos%2===1)nz(t,brk?.05:.09,'highpass',7000,brk?.12:.22);
-  else if(!brk)nz(t,.03,'highpass',9000,.08);
-  if(bar>=2&&!brk&&pos%2===1)tone(t,ch[3]+(pos===7?12:0),spb*.45,'sawtooth',.28,900);
-  if(brk&&pos===0)ch.slice(0,3).forEach(m=>tone(t,m,spb*3.8,'triangle',.1,2400));
-  if(!intro&&!brk&&(pos===3||pos===7))ch.slice(0,3).forEach(m=>tone(t,m+12,spb*.35,'square',.045,2600));
-  if(mel||brk)tone(t,ch[ARP[pos]]+24,spb*.4,'triangle',brk?.1:.13,4000);
+  const S=song,sb=S.spBar,sub=S.sub,h=spb/sub;
+  if(n<0){if(n%sub===0)nz(t,.06,'highpass',5000,.35);return}
+  const bar=Math.floor(n/sb),pos=n%sb,onBeat=pos%sub===0,beat=Math.floor(pos/sub);
+  const intro=bar<2,tn=n-2*sb,tbar=intro?0:Math.floor(tn/sb)%S.L;
+  const ch=S.chords[tbar*2+(pos<sb/2?0:1)];
+  if(onBeat)kick(t);
+  if(onBeat&&(beat===1||beat===3)&&!intro){nz(t,.18,'bandpass',1600,.45);nz(t+.012,.12,'bandpass',1100,.25)}
+  if(!onBeat)nz(t,.06,'highpass',7000,.16);else nz(t,.03,'highpass',9000,.07);
+  if(sub===2?pos%2===1:pos%3===2)tone(t,ch[3]+(sub===2&&pos===sb-1?12:0),h*.9,'sawtooth',.24,900);
+  if(!intro&&(sub===2?pos===3||pos===7:pos===sub||pos===3*sub))ch.slice(0,3).forEach(m=>tone(t,m,h*.8,'square',.035,2400));
+  if(!intro){const nt=S.notes[tn%(S.L*sb)];
+    if(nt){const d=nt[1]*h;tone(t,nt[0]+12,d*.95,'square',.08,3200);tone(t,nt[0]+12,d*.95,'triangle',.12,5000)}}
 }
 function scheduler(){
-  const h=spb/2;
-  while(t0+step*h<ctx.currentTime+.12){if(step>=BARS*8||paused||step>=rollBar*8)break;playStep(step,t0+step*h);step++}
+  const h=spb/song.sub,sb=song.spBar;
+  while(t0+step*h<ctx.currentTime+.12){if(step>=song.bars*sb||paused||step>=rollBar*sb)break;playStep(step,t0+step*h);step++}
 }
-/* every ROLL_EVERY bars the music pauses and the die comes back */
-const ROLL_EVERY=12;
-let paused=false,rollBar=ROLL_EVERY,holdTill=0;
+/* the music pauses for a die re-roll between verses (song.rolls lists the bars) */
+let paused=false,rollIdx=0,rollBar=Infinity,holdTill=0;
 function pauseForRoll(){
   paused=true;$('count').textContent='';hearts.flat().forEach(h=>h.style.display='none');
   resetGate();
@@ -286,7 +314,7 @@ function resumeFromRoll(){
   const B=rollBar*4;
   t0=ctx.currentTime+.15+4*spb-B*spb;
   for(let i=0;i<4;i++)nz(t0+(B-4+i)*spb,.06,'highpass',5000,.35);
-  holdTill=B;rollBar+=ROLL_EVERY;paused=false;lastBeatSeen=Math.floor(beatPos());
+  holdTill=B;rollIdx++;rollBar=song.rolls[rollIdx]??Infinity;paused=false;lastBeatSeen=Math.floor(beatPos());
   $('gate').hidden=true;
 }
 const lat=()=>ctx?(ctx.outputLatency||ctx.baseLatency||0):0;
@@ -296,8 +324,8 @@ function start(){
   if(!ctx)initAudio();
   ctx.resume?.();
   song=SONGS[si];spb=60/song.bpm;
-  t0=ctx.currentTime+.15+spb*4;step=-8;lastBeatSeen=-99;finished=false;
-  paused=false;rollBar=ROLL_EVERY;holdTill=0;$('gate').hidden=true;
+  t0=ctx.currentTime+.15+spb*4;step=-4*song.sub;lastBeatSeen=-99;finished=false;
+  paused=false;rollIdx=0;rollBar=song.rolls[0]??Infinity;holdTill=0;$('gate').hidden=true;
   D.forEach(d=>Object.assign(d,{score:0,combo:0,maxc:0,perf:0,good:0,lastBeat:-99,hype:0}));
   playing=true;clearInterval(timer);timer=setInterval(scheduler,25);scheduler();
   $('res').hidden=true;setGo(true);
@@ -368,8 +396,8 @@ function frame(ms){
     bp=beatPos();
     const fb=Math.floor(bp);
     if(fb!==lastBeatSeen){lastBeatSeen=fb;onBeat(fb)}
-    if(bp>=BARS*4+.5){finish()}
-    else if(rollBar<BARS&&bp>=rollBar*4)pauseForRoll();
+    if(bp>=song.bars*4+.5){finish()}
+    else if(bp>=rollBar*4)pauseForRoll();
     else $('count').textContent=bp<holdTill?String(Math.min(4,Math.ceil(holdTill-bp))):(bp<holdTill+1?'Shake!':'');
   }
   if(paused)bp=null;
@@ -405,7 +433,7 @@ function frame(ms){
   D.forEach((d,i)=>{
     const sgn=i?1:-1;let j=0;
     if(playing&&bp!==null){
-      for(let n=Math.max(holdTill,Math.ceil(bp-.25));n<=bp+2.2&&n<BARS*4&&j<5;n++){
+      for(let n=Math.max(holdTill,Math.ceil(bp-.25));n<=bp+2.2&&n<song.bars*4&&j<5;n++){
         if(n===d.lastBeat)continue;
         const dist=n-bp,h=hearts[i][j++];
         h.style.display='';h.setAttribute('transform',`translate(${(400+sgn*dist*110).toFixed(1)},38) scale(${dist<.15&&dist>-.25?1.35:1})`);
