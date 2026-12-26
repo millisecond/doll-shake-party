@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Doll shake party</title>
-<meta name="claude:search" content="A music game where two fashion dolls stand on a pink disco stage and you shake them in time to a synth-pop song. First you tap a six-sided die to roll it and pick the matching number from six buttons, with no reading needed; a confetti burst then starts the dancing, and the music pauses every so often for another roll. Songs are picked by picture (snail, car, rocket) and the results show a crown over the winner. Tap keys, tap the dolls or grab and wiggle them when the hearts reach the ring to score perfect shakes and build combos. One player can shake both dolls or two players can battle side by side. A rhythm game and dance party toy with disco ball, marquee lights and sparkles.">
+<meta name="claude:search" content="A music game where two fashion dolls stand on a pink disco stage and you shake them in time to a synth-pop song. First you tap a six-sided die to roll it and pick the matching number from six buttons, with no reading needed; a confetti burst then starts the dancing, and the music pauses every so often for another roll. Shaking a doll or picking a song starts the music on its own. Songs are picked by picture (snail, car, rocket) and the results show a crown over the winner. Tap keys, tap the dolls or grab and wiggle them when the hearts reach the ring to score perfect shakes and build combos. One player can shake both dolls or two players can battle side by side. A rhythm game and dance party toy with disco ball, marquee lights and sparkles.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
@@ -322,6 +322,7 @@ function finish(){
 const now=()=>performance.now()/1000;
 function swing(d){
   d.lst=now();
+  if(!playing&&passed&&$('res').hidden)start();
   if(!playing||paused){d.hype=Math.min(1,d.hype+.05);return}
   const bp=beatPos();if(bp<holdTill-.5)return;
   const n=Math.round(bp),err=Math.abs(bp-n)*spb;
@@ -433,7 +434,7 @@ function onBeat(n){
 function renderSongs(){
   $('songs').innerHTML=SONGS.map((s,i)=>`<button data-i="${i}" aria-pressed="${i===si}" aria-label="${s.name}" title="${s.name}, ${s.bpm} bpm"><svg viewBox="0 0 48 48">${s.icon}</svg></button>`).join('');
 }
-$('songs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;si=+b.dataset.i;renderSongs();if(playing)start()});
+$('songs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;si=+b.dataset.i;renderSongs();if(passed)start()});
 $('go').addEventListener('click',()=>playing?stop():start());
 $('again').addEventListener('click',start);
 
