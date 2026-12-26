@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Doll shake party</title>
-<meta name="claude:search" content="A music game where two fashion dolls stand on a pink disco stage and you shake them in time to a synth-pop song. First you tap a six-sided die to roll it and pick the matching number from six buttons, with no reading needed; a confetti burst then starts the dancing. Songs are picked by picture (snail, car, rocket) and the results show a crown over the winner. Tap keys, tap the dolls or grab and wiggle them when the hearts reach the ring to score perfect shakes and build combos. One player can shake both dolls or two players can battle side by side. A rhythm game and dance party toy with disco ball, marquee lights and sparkles.">
+<meta name="claude:search" content="A music game where two fashion dolls stand on a pink disco stage and you shake them in time to a synth-pop song. First you tap a six-sided die to roll it and pick the matching number from six buttons, with no reading needed; a confetti burst then starts the dancing, and the music pauses every so often for another roll. Songs are picked by picture (snail, car, rocket) and the results show a crown over the winner. Tap keys, tap the dolls or grab and wiggle them when the hearts reach the ring to score perfect shakes and build combos. One player can shake both dolls or two players can battle side by side. A rhythm game and dance party toy with disco ball, marquee lights and sparkles.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
@@ -273,7 +273,21 @@ function playStep(n,t){
 }
 function scheduler(){
   const h=spb/2;
-  while(t0+step*h<ctx.currentTime+.12){if(step>=BARS*8)break;playStep(step,t0+step*h);step++}
+  while(t0+step*h<ctx.currentTime+.12){if(step>=BARS*8||paused||step>=rollBar*8)break;playStep(step,t0+step*h);step++}
+}
+/* every ROLL_EVERY bars the music pauses and the die comes back */
+const ROLL_EVERY=12;
+let paused=false,rollBar=ROLL_EVERY,holdTill=0;
+function pauseForRoll(){
+  paused=true;$('count').textContent='';hearts.flat().forEach(h=>h.style.display='none');
+  resetGate();
+}
+function resumeFromRoll(){
+  const B=rollBar*4;
+  t0=ctx.currentTime+.15+4*spb-B*spb;
+  for(let i=0;i<4;i++)nz(t0+(B-4+i)*spb,.06,'highpass',5000,.35);
+  holdTill=B;rollBar+=ROLL_EVERY;paused=false;lastBeatSeen=Math.floor(beatPos());
+  $('gate').hidden=true;
 }
 const lat=()=>ctx?(ctx.outputLatency||ctx.baseLatency||0):0;
 const beatPos=()=>(ctx.currentTime-lat()-t0)/spb;
@@ -283,12 +297,13 @@ function start(){
   ctx.resume?.();
   song=SONGS[si];spb=60/song.bpm;
   t0=ctx.currentTime+.15+spb*4;step=-8;lastBeatSeen=-99;finished=false;
+  paused=false;rollBar=ROLL_EVERY;holdTill=0;$('gate').hidden=true;
   D.forEach(d=>Object.assign(d,{score:0,combo:0,maxc:0,perf:0,good:0,lastBeat:-99,hype:0}));
   playing=true;clearInterval(timer);timer=setInterval(scheduler,25);scheduler();
   $('res').hidden=true;setGo(true);
 }
 function setGo(on){const g=$('go');g.innerHTML=on?STOP:PLAY;g.classList.toggle('stop',on);g.setAttribute('aria-label',on?'Stop the music':'Start the music')}
-function stop(){playing=false;clearInterval(timer);setGo(false);$('count').textContent='';hearts.flat().forEach(h=>h.style.display='none')}
+function stop(){playing=false;clearInterval(timer);if(paused){paused=false;$('gate').hidden=true}setGo(false);$('count').textContent='';hearts.flat().forEach(h=>h.style.display='none')}
 function finish(){
   stop();finished=true;
   const [a,b]=D,key=song.name;
@@ -307,8 +322,8 @@ function finish(){
 const now=()=>performance.now()/1000;
 function swing(d){
   d.lst=now();
-  if(!playing){d.hype=Math.min(1,d.hype+.05);return}
-  const bp=beatPos();if(bp<-.5)return;
+  if(!playing||paused){d.hype=Math.min(1,d.hype+.05);return}
+  const bp=beatPos();if(bp<holdTill-.5)return;
   const n=Math.round(bp),err=Math.abs(bp-n)*spb;
   if(n===d.lastBeat){d.score+=5;return}
   if(err<.075){d.lastBeat=n;d.combo++;d.perf++;d.score+=Math.round(100*(1+Math.min(d.combo,20)*.1));d.hype=Math.min(1,d.hype+.14);popup(d,'Perfect!','#ffd83d');burst(d,6)}
@@ -348,13 +363,15 @@ let last=performance.now(),blinkT=3;
 function frame(ms){
   const dt=Math.min(.05,(ms-last)/1000);last=ms;
   let bp=null;
-  if(playing){
+  if(playing&&!paused){
     bp=beatPos();
     const fb=Math.floor(bp);
     if(fb!==lastBeatSeen){lastBeatSeen=fb;onBeat(fb)}
     if(bp>=BARS*4+.5){finish()}
-    $('count').textContent=bp<0?String(Math.ceil(-bp)):(bp<1?'Shake!':'');
+    else if(rollBar<BARS&&bp>=rollBar*4)pauseForRoll();
+    else $('count').textContent=bp<holdTill?String(Math.min(4,Math.ceil(holdTill-bp))):(bp<holdTill+1?'Shake!':'');
   }
+  if(paused)bp=null;
   blinkT-=dt;const blink=blinkT<0;if(blinkT<-.12)blinkT=2+Math.random()*3;
   D.forEach(d=>{
     if(d.grabbed){
@@ -387,7 +404,7 @@ function frame(ms){
   D.forEach((d,i)=>{
     const sgn=i?1:-1;let j=0;
     if(playing&&bp!==null){
-      for(let n=Math.max(0,Math.ceil(bp-.25));n<=bp+2.2&&n<BARS*4&&j<5;n++){
+      for(let n=Math.max(holdTill,Math.ceil(bp-.25));n<=bp+2.2&&n<BARS*4&&j<5;n++){
         if(n===d.lastBeat)continue;
         const dist=n-bp,h=hearts[i][j++];
         h.style.display='';h.setAttribute('transform',`translate(${(400+sgn*dist*110).toFixed(1)},38) scale(${dist<.15&&dist>-.25?1.35:1})`);
@@ -396,7 +413,7 @@ function frame(ms){
     }
     for(;j<5;j++)hearts[i][j].style.display='none';
   });
-  const pulse=playing&&bp>=0?Math.max(0,1-(bp-Math.floor(bp))*3):0;
+  const pulse=bp!==null&&bp>=0?Math.max(0,1-(bp-Math.floor(bp))*3):0;
   $('ring').setAttribute('r',(17+pulse*5).toFixed(1));
   // fx
   pops.forEach(p=>{if(p.t<=0)return;p.t-=dt*1.4;if(p.t<=0){p.el.style.display='none';return}
@@ -406,7 +423,7 @@ function frame(ms){
   requestAnimationFrame(frame);
 }
 function onBeat(n){
-  if(n<0)return;
+  if(n<holdTill)return;
   $('tiles').classList.toggle('flip');$('bulbs').classList.toggle('blink');
   $('glint').setAttribute('transform',`rotate(${n*45} 400 140)`);
   D.forEach(d=>{d.bounce=1;if(n-1>=0&&d.lastBeat<n-1&&d.combo>0&&d.lastBeat>-99)d.combo=0;if(d.hype>.6)burst(d,2)});
@@ -428,6 +445,14 @@ showFace(5);
 const unlock=()=>{passed=true;$('gate').hidden=true;$('go').disabled=false};
 const sfx=fn=>{try{if(!ctx)initAudio();ctx.resume?.();fn(ctx.currentTime+.01)}catch(e){}};
 let rolled=false,won=false;
+function resetGate(){
+  rolled=false;won=false;
+  const die=$('die');die.className='die idle';die.setAttribute('aria-label','Roll the die');
+  showFace(1+Math.floor(Math.random()*6));
+  $('nums').hidden=true;$('nums').querySelectorAll('button').forEach(b=>b.className='');
+  $('gcard').querySelectorAll('.conf').forEach(c=>c.remove());
+  const g=$('gate');g.classList.remove('bye');g.hidden=false;
+}
 $('die').addEventListener('click',()=>{
   if(rolled)return;rolled=true;
   const die=$('die'),fast=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -454,7 +479,7 @@ $('nums').addEventListener('click',e=>{
       const a=i/36*Math.PI*2,r=120+Math.random()*120;
       return `<i class="conf" style="--dx:${(Math.cos(a)*r).toFixed(0)}px;--dy:${(Math.sin(a)*r-40).toFixed(0)}px;--r:${(Math.random()*720).toFixed(0)}deg;background:${cols[i%5]};border-radius:${i%2?'50%':'3px'}"></i>`}).join(''));
     setTimeout(()=>$('gate').classList.add('bye'),1300);
-    setTimeout(()=>{unlock();start()},1700);
+    setTimeout(()=>{if($('gate').hidden)return;if(paused)resumeFromRoll();else{unlock();start()}},1700);
   }else{
     sfx(t=>{tone(t,52,.18,'square',.12,900);tone(t+.16,47,.25,'square',.12,900)});
     b.classList.remove('nope');void b.offsetWidth;b.classList.add('nope');
