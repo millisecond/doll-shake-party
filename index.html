@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doll shake party</title>
+<meta name="claude:search" content="A music game where two fashion dolls stand on a pink disco stage and you shake them in time to a synth-pop song. Tap keys, tap the dolls or grab and wiggle them when the hearts reach the ring to score perfect shakes and build combos. One player can shake both dolls or two players can battle side by side. A rhythm game and dance party toy with disco ball, marquee lights and sparkles.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffe1ef,#22061a);--ink:light-dark(#4a0632,#ffe4f1);--soft:light-dark(#8a2a62,#f3a9cf);
+--card:light-dark(#fff,#3a0b2c);--hot:#ff2e88;--teal:#14b8b0;--sun:#ffd83d;
+--wall:light-dark(#ff5aa8,#6d0f45);--arch:light-dark(#ff86bd,#8e1c5c);--floor:light-dark(#5a0b3d,#2b0420);
+--tileA:light-dark(#ff3d95,#b0186e);--tileB:light-dark(#7a1452,#43092f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+.band{padding-inline:max(4vw,16px);max-width:1240px;margin:0 auto}
+header{padding-top:clamp(16px,3vw,32px);padding-bottom:10px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 20px}
+h1{font:400 clamp(32px,5vw,50px)/1.05 Pacifico,cursive;margin:0;color:var(--hot)}
+header p{margin:0;color:var(--soft);max-width:62ch}
+.scores{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:10px}
+.sc{background:var(--card);border-radius:18px;padding:10px 16px;display:grid;grid-template-columns:auto 1fr;gap:0 12px;align-items:center}
+.sc b{font:400 22px/1.2 Pacifico,cursive}
+.sc .pts{font-weight:900;font-size:clamp(24px,4vw,34px);text-align:end;line-height:1.1;font-variant-numeric:tabular-nums}
+.sc .cmb{font-size:14px;color:var(--soft)}
+.sc .hype{grid-column:1/-1;height:8px;border-radius:4px;background:light-dark(#ffd0e6,#5a1744);margin-top:6px;overflow:hidden}
+.sc .hype i{display:block;height:100%;width:0;border-radius:4px}
+#scA b,#scA .hype i{color:var(--hot);background:none}#scA .hype i{background:var(--hot)}
+#scB b{color:var(--teal)}#scB .hype i{background:var(--teal)}
+#scB{text-align:end}
+.wrap{position:relative;border-radius:24px;overflow:hidden;aspect-ratio:16/10;max-height:72vh;width:100%;background:var(--wall)}
+@media(max-width:640px){.wrap{aspect-ratio:1/1.05}}
+#stage{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+#res{position:absolute;inset:0;display:grid;place-items:center;background:rgba(40,0,25,.55);padding:16px}
+#res[hidden]{display:none}
+#res div{background:var(--card);border-radius:24px;padding:24px 28px;text-align:center;max-width:420px;width:100%}
+#res h2{font:400 clamp(30px,5vw,42px)/1.1 Pacifico,cursive;margin:0 0 10px;color:var(--hot)}
+#res table{width:100%;border-collapse:collapse;margin:8px 0 16px;font-size:16px}
+#res td{padding:4px 6px;text-align:end}#res td:first-child{text-align:start}
+#res th{font:400 18px Pacifico,cursive;padding:4px 6px;text-align:end}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding-block:14px 32px}
+.songs{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;font-weight:700;border:0;border-radius:999px;min-height:44px;padding:8px 18px;cursor:pointer;background:var(--card);color:var(--ink)}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.songs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.songs small{font-weight:400;opacity:.75;margin-left:6px}
+#go{background:var(--hot);color:#fff;font-size:18px;padding-inline:28px;font-weight:900}
+#go.stop{background:var(--card);color:var(--ink)}
+.keys{flex-basis:100%;color:var(--soft);margin:0;font-size:15px}
+kbd{font:inherit;font-weight:900;background:var(--card);border-radius:6px;padding:1px 7px;color:var(--ink)}
+/* stage */
+.wallc{fill:var(--wall)}.archc{fill:var(--arch);stroke:#fff;stroke-width:8}
+.floorc{fill:var(--floor)}.ta{fill:var(--tileA)}.tb{fill:var(--tileB)}
+.flip .ta{fill:var(--tileB)}.flip .tb{fill:var(--tileA)}
+.bulb{fill:#fff6c9}.blink .b1,.b0{fill:#fff6c9}.blink .b0,.b1{fill:#c9607f}
+.pop{font:900 30px Nunito,sans-serif;text-anchor:middle;paint-order:stroke;stroke:#4a0632;stroke-width:7px;stroke-linejoin:round}
+#hearts,#fx,#count{pointer-events:none}
+#count{font:400 92px Pacifico,cursive;text-anchor:middle;fill:#fff;paint-order:stroke;stroke:#4a0632;stroke-width:10px}
+@media(prefers-reduced-motion:reduce){.flip .ta{fill:var(--tileA)}.flip .tb{fill:var(--tileB)}}
+</style>
+</head>
+<body>
+<header class="band">
+  <h1>Doll shake party</h1>
+  <p>Shake each doll when its heart reaches the ring. On-beat shakes build combos and make the stage glow.</p>
+</header>
+<main class="band">
+  <div class="scores">
+    <div class="sc" id="scA"><b>Sunny</b><span class="pts" id="ptA">0</span><span class="cmb" id="cbA">Ready</span><span></span><div class="hype"><i id="hyA"></i></div></div>
+    <div class="sc" id="scB"><span class="pts" id="ptB" style="text-align:start">0</span><b>Jade</b><span></span><span class="cmb" id="cbB">Ready</span><div class="hype"><i id="hyB"></i></div></div>
+  </div>
+  <div class="wrap">
+    <svg id="stage" viewBox="0 0 800 500" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Two dolls on a disco stage">
+      <defs>
+        <linearGradient id="ball" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#9aa3b5"/></linearGradient>
+        <clipPath id="ballclip"><circle cx="400" cy="140" r="26"/></clipPath>
+      </defs>
+      <rect class="wallc" x="-200" y="0" width="1200" height="500"/>
+      <g id="stripes"></g>
+      <path class="archc" d="M120,440 L120,190 A280,120 0 0 1 680,190 L680,440 Z"/>
+      <g id="bulbs"></g>
+      <polygon id="coneA" points="40,0 140,0 380,440 160,440" fill="#fff" opacity=".1"/>
+      <polygon id="coneB" points="760,0 660,0 420,440 640,440" fill="#fff" opacity=".1"/>
+      <line x1="400" y1="56" x2="400" y2="114" stroke="#fff" stroke-width="2"/>
+      <g id="discoball">
+        <circle cx="400" cy="140" r="26" fill="url(#ball)"/>
+        <g clip-path="url(#ballclip)" stroke="#6b7385" stroke-width="1" fill="none" opacity=".6" id="ballgrid"></g>
+        <path id="glint" d="M388,124 l2,6 6,2 -6,2 -2,6 -2,-6 -6,-2 6,-2Z" fill="#fff"/>
+      </g>
+      <rect class="floorc" x="-200" y="440" width="1200" height="60"/>
+      <g id="tiles"></g>
+      <ellipse cx="270" cy="446" rx="62" ry="9" fill="#000" opacity=".3" id="shA"/>
+      <ellipse cx="530" cy="446" rx="62" ry="9" fill="#000" opacity=".3" id="shB"/>
+      <g id="dolls"></g>
+      <rect x="150" y="18" width="500" height="40" rx="20" fill="#3a0328" opacity=".45"/>
+      <circle cx="400" cy="38" r="17" fill="none" stroke="#fff" stroke-width="4" id="ring"/>
+      <g id="hearts"></g>
+      <g id="fx"></g>
+      <text id="count" x="400" y="300"></text>
+    </svg>
+    <div id="res" hidden><div>
+      <h2 id="resT">Sunny wins</h2>
+      <table><thead><tr><td></td><th style="color:var(--hot)">Sunny</th><th style="color:var(--teal)">Jade</th></tr></thead>
+        <tbody id="resB"></tbody></table>
+      <button id="again" style="background:var(--hot);color:#fff">Dance again</button>
+    </div></div>
+  </div>
+  <div class="controls">
+    <div class="songs" id="songs" role="group" aria-label="Song"></div>
+    <button id="go">Start the music</button>
+    <p class="keys">Sunny: <kbd>A</kbd> <kbd>D</kbd> &nbsp;·&nbsp; Jade: <kbd>←</kbd> <kbd>→</kbd> &nbsp;·&nbsp; or tap a doll, or grab it and wiggle. Two players can share one keyboard or one screen.</p>
+  </div>
+</main>
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+const $=id=>document.getElementById(id);
+const svg=$('stage');
+const SONGS=[
+  {name:'Pink convertible',bpm:118,prog:[[60,64,67,36],[59,62,67,43],[57,60,64,45],[57,60,65,41]]},
+  {name:'Slow sway',bpm:98,prog:[[57,60,64,45],[57,60,65,41],[55,60,64,36],[55,59,62,43]]},
+  {name:'Glitter rush',bpm:136,prog:[[55,59,64,40],[55,60,64,36],[55,59,62,43],[54,57,62,38]]}
+];
+const BARS=32;
+let si=0,best={};
+try{best=JSON.parse(localStorage.getItem('dollshake-best')||'{}')}catch(e){}
+
+/* ---------- stage decoration ---------- */
+let s='';
+for(let x=-200;x<1000;x+=50)s+=`<rect x="${x}" y="0" width="25" height="440" fill="#fff" opacity=".06"/>`;
+$('stripes').innerHTML=s;
+s='';let bi=0;
+const bulb=(x,y)=>`<circle class="b${(bi++)%2}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5"/>`;
+for(let y=430;y>=200;y-=30){s+=bulb(120,y)}
+for(let a=0;a<=Math.PI+.01;a+=Math.PI/16)s+=bulb(400-280*Math.cos(a),190-120*Math.sin(a));
+for(let y=200;y<=430;y+=30){s+=bulb(680,y)}
+$('bulbs').innerHTML=s;
+s='';
+for(let x=-200,i=0;x<1000;x+=50,i++){s+=`<path class="${i%2?'ta':'tb'}" d="M${x},440 L${x+50},440 L${x+50+(x+50-400)*.25},500 L${x+(x-400)*.25},500Z" opacity=".9"/>`}
+$('tiles').innerHTML=s;
+s='';
+for(let y=-24;y<=24;y+=8)s+=`<line x1="370" x2="430" y1="${140+y}" y2="${140+y}"/>`;
+for(let x=-24;x<=24;x+=8)s+=`<ellipse cx="400" cy="140" rx="${Math.abs(x)}" ry="26"/>`;
+$('ballgrid').innerHTML=s;
+
+/* ---------- dolls ---------- */
+const DOLLS=[
+  {k:'A',name:'Sunny',cx:270,skin:'#f8d3ba',hair:'#ffd65a',hair2:'#f2b631',dress:'#ff2e88',dress2:'#fff',belt:'#ffd83d',shoe:'#ff2e88',eye:'#2a7fd4',long:true,heart:'#ff2e88'},
+  {k:'B',name:'Jade',cx:530,skin:'#a7684a',hair:'#2a1610',hair2:'#4a2a1e',dress:'#14b8b0',dress2:'#ffd83d',belt:'#ff2e88',shoe:'#ffd83d',eye:'#3a2216',long:false,heart:'#14b8b0'}
+];
+const dollSVG=p=>{
+  const hairBack=p.long
+    ?`<path d="M-36,-305 C-42,-356 42,-356 36,-305 C46,-262 52,-222 40,-192 Q0,-180 -40,-192 C-52,-222 -46,-262 -36,-305Z" fill="${p.hair}"/>
+      <path d="M-20,-300 C-26,-260 -24,-220 -30,-196 M18,-300 C26,-262 24,-226 30,-196" stroke="${p.hair2}" stroke-width="3" fill="none"/>`
+    :`<circle cx="0" cy="-306" r="50" fill="${p.hair}"/><circle cx="-34" cy="-286" r="24" fill="${p.hair}"/><circle cx="34" cy="-286" r="24" fill="${p.hair}"/>
+      <circle cx="0" cy="-362" r="20" fill="${p.hair2}"/>`;
+  const front=p.long
+    ?`<path d="M-31,-306 C-30,-340 30,-340 31,-306 C20,-324 -4,-330 -31,-306Z" fill="${p.hair}"/><path d="M-30,-318 Q0,-344 30,-318" stroke="${p.dress}" stroke-width="5" fill="none"/>`
+    :`<path d="M-31,-310 C-26,-342 26,-342 31,-310 C18,-322 -18,-322 -31,-310Z" fill="${p.hair}"/><path d="M-32,-320 Q0,-348 32,-320" stroke="${p.belt}" stroke-width="6" fill="none"/>`;
+  const leg=(sx,id)=>`<g id="${p.k}${id}"><path d="M${sx*9},-122 L${sx*11},-14" stroke="${p.skin}" stroke-width="12" stroke-linecap="round"/><path d="M${sx*11-10},-4 Q${sx*11},-18 ${sx*11+12},-4 Z" fill="${p.shoe}"/><ellipse cx="${sx*11+1}" cy="-4" rx="12" ry="5" fill="${p.shoe}"/></g>`;
+  const arm=(sx,id)=>`<g id="${p.k}${id}"><path d="M${sx*22},-260 Q${sx*32},-214 ${sx*36},-170" stroke="${p.skin}" stroke-width="10" stroke-linecap="round" fill="none"/><circle cx="${sx*36}" cy="-168" r="6.5" fill="${p.skin}"/><circle cx="${sx*35}" cy="-196" r="4" fill="${p.dress2}"/></g>`;
+  return `<g id="${p.k}root"><g id="${p.k}body">
+    <g id="${p.k}hair">${hairBack}</g>
+    ${leg(-1,'legL')}${leg(1,'legR')}
+    <path d="M-22,-188 L22,-188 L56,-112 Q0,-96 -56,-112Z" fill="${p.dress}"/>
+    <path d="M-56,-112 Q0,-96 56,-112 L53,-122 Q0,-106 -53,-122Z" fill="${p.dress2}"/>
+    <path d="M-30,-160 L-40,-116 M-10,-170 L-14,-110 M10,-170 L14,-110 M30,-160 L40,-116" stroke="#000" stroke-opacity=".12" stroke-width="3"/>
+    <rect x="-7" y="-280" width="14" height="22" fill="${p.skin}"/>
+    <path d="M-24,-264 Q0,-274 24,-264 L21,-248 L-21,-248Z" fill="${p.skin}"/>
+    <path d="M-21,-252 Q0,-244 21,-252 L18,-188 L-18,-188Z" fill="${p.dress}"/>
+    <path d="M6,-250 L18,-252 L16,-190 L6,-190Z" fill="#000" opacity=".1"/>
+    <rect x="-19" y="-196" width="38" height="9" rx="3" fill="${p.belt}"/>
+    ${arm(-1,'armL')}${arm(1,'armR')}
+    <circle cx="0" cy="-302" r="31" fill="${p.skin}"/>
+    <path d="M14,-326 A31,31 0 0 1 14,-278 A40,40 0 0 0 14,-326Z" fill="#000" opacity=".07"/>
+    <g id="${p.k}eyes">
+      <ellipse cx="-11" cy="-302" rx="5.5" ry="7" fill="#fff"/><ellipse cx="11" cy="-302" rx="5.5" ry="7" fill="#fff"/>
+      <circle cx="-11" cy="-301" r="4.2" fill="${p.eye}"/><circle cx="11" cy="-301" r="4.2" fill="${p.eye}"/>
+      <circle cx="-11" cy="-301" r="2" fill="#140a14"/><circle cx="11" cy="-301" r="2" fill="#140a14"/>
+      <circle cx="-9.5" cy="-303" r="1.3" fill="#fff"/><circle cx="12.5" cy="-303" r="1.3" fill="#fff"/>
+      <path d="M-17,-307 L-20,-311 M-14,-309 L-15,-313 M17,-307 L20,-311 M14,-309 L15,-313" stroke="#140a14" stroke-width="1.6" stroke-linecap="round"/>
+    </g>
+    <path d="M-16,-314 Q-11,-318 -6,-315 M6,-315 Q11,-318 16,-314" stroke="${p.long?'#b98a3a':'#1a0d08'}" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <circle cx="-19" cy="-290" r="5.5" fill="#ff5d9e" opacity=".35"/><circle cx="19" cy="-290" r="5.5" fill="#ff5d9e" opacity=".35"/>
+    <path id="${p.k}smile" d="M-8,-286 Q0,-279 8,-286" stroke="#d0205f" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path id="${p.k}open" d="M-9,-287 Q0,-286 9,-287 Q6,-275 0,-275 Q-6,-275 -9,-287Z" fill="#d0205f" style="display:none"/>
+    ${front}
+  </g></g>
+  <rect id="${p.k}hit" x="-80" y="-380" width="160" height="380" fill="transparent"/>`;
+};
+$('dolls').innerHTML=DOLLS.map(p=>`<g id="${p.k}place" transform="translate(${p.cx},440)">${dollSVG(p)}</g>`).join('');
+const D=DOLLS.map((p,i)=>({...p,i,x:0,vx:0,tx:0,arm:0,varm:0,hr:0,vhr:0,leg:0,vleg:0,bounce:0,hype:0,
+  grabbed:false,pid:null,gx:0,down:null,ldir:1,lst:-9,score:0,combo:0,maxc:0,perf:0,good:0,lastBeat:-99,
+  el:{root:$(p.k+'root'),body:$(p.k+'body'),hair:$(p.k+'hair'),aL:$(p.k+'armL'),aR:$(p.k+'armR'),lL:$(p.k+'legL'),lR:$(p.k+'legR'),
+      eyes:$(p.k+'eyes'),smile:$(p.k+'smile'),open:$(p.k+'open'),sh:$('sh'+p.k),pt:$('pt'+p.k),cb:$('cb'+p.k),hy:$('hy'+p.k)}}));
+
+/* hearts, popups, sparkles */
+const HEART='M0,7 C-14,-4 -9,-16 0,-8 C9,-16 14,-4 0,7Z';
+$('hearts').innerHTML=D.map(d=>Array.from({length:5},(_,j)=>`<path id="h${d.k}${j}" d="${HEART}" fill="${d.heart}" stroke="#fff" stroke-width="2" style="display:none"/>`).join('')).join('');
+const hearts=D.map(d=>Array.from({length:5},(_,j)=>$('h'+d.k+j)));
+$('fx').innerHTML=Array.from({length:6},(_,i)=>`<text class="pop" id="pp${i}" style="display:none"></text>`).join('')+
+  Array.from({length:40},(_,i)=>`<path id="sp${i}" d="M0,-7 L2,-2 7,0 2,2 0,7 -2,2 -7,0 -2,-2Z" style="display:none"/>`).join('');
+const pops=Array.from({length:6},(_,i)=>({el:$('pp'+i),t:0}));let popI=0;
+const sparks=Array.from({length:40},(_,i)=>({el:$('sp'+i),t:0}));let spI=0;
+const popup=(d,txt,col)=>{const p=pops[popI++%pops.length];p.el.textContent=txt;p.el.setAttribute('fill',col);p.x=d.cx;p.t=1;p.el.style.display=''};
+const burst=(d,n)=>{for(let i=0;i<n;i++){const p=sparks[spI++%sparks.length];const a=Math.random()*Math.PI*2,v=120+Math.random()*180;
+  p.x=d.cx+d.x+(Math.random()-.5)*60;p.y=250+(Math.random()-.5)*80;p.vx=Math.cos(a)*v;p.vy=Math.sin(a)*v-120;p.t=1;
+  p.el.setAttribute('fill',[ '#fff','#ffd83d',d.heart][i%3]);p.el.style.display=''}};
+
+/* ---------- audio ---------- */
+let ctx=null,master,nb,playing=false,t0=0,spb=.5,step=0,timer=null,song=SONGS[0],lastBeatSeen=-99,finished=false;
+const mf=m=>440*2**((m-69)/12);
+function initAudio(){
+  ctx=new (window.AudioContext||window.webkitAudioContext)();
+  const comp=ctx.createDynamicsCompressor();comp.connect(ctx.destination);
+  master=ctx.createGain();master.gain.value=.55;master.connect(comp);
+  nb=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const c=nb.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1;
+}
+function env(g,t,v,dur,a=.004){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+dur)}
+function kick(t){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(160,t);o.frequency.exponentialRampToValueAtTime(42,t+.12);env(g,t,.95,.38,.002);o.connect(g).connect(master);o.start(t);o.stop(t+.4)}
+function nz(t,dur,type,f,v){const s=ctx.createBufferSource();s.buffer=nb;const fl=ctx.createBiquadFilter();fl.type=type;fl.frequency.value=f;const g=ctx.createGain();env(g,t,v,dur,.002);s.connect(fl).connect(g).connect(master);s.start(t,Math.random()*.5);s.stop(t+dur+.02)}
+function tone(t,m,dur,type,v,cut){const o=ctx.createOscillator(),f=ctx.createBiquadFilter(),g=ctx.createGain();o.type=type;o.frequency.value=mf(m);f.type='lowpass';f.frequency.setValueAtTime(cut,t);f.frequency.exponentialRampToValueAtTime(Math.max(200,cut/4),t+dur);env(g,t,v,dur);o.connect(f).connect(g).connect(master);o.start(t);o.stop(t+dur+.05)}
+const ARP=[0,1,2,1,2,0,1,2];
+function playStep(n,t){
+  if(n<0){if(n%2===0)nz(t,.06,'highpass',5000,.35);return}
+  const bar=Math.floor(n/8),pos=n%8,ch=song.prog[bar%4];
+  const brk=bar>=16&&bar<20,intro=bar<4,mel=(bar>=8&&bar<16)||bar>=20;
+  if(pos%2===0&&!brk)kick(t);
+  if((pos===2||pos===6)&&!intro&&!brk){nz(t,.18,'bandpass',1600,.5);nz(t+.012,.12,'bandpass',1100,.3)}
+  if(pos%2===1)nz(t,brk?.05:.09,'highpass',7000,brk?.12:.22);
+  else if(!brk)nz(t,.03,'highpass',9000,.08);
+  if(bar>=2&&!brk&&pos%2===1)tone(t,ch[3]+(pos===7?12:0),spb*.45,'sawtooth',.28,900);
+  if(brk&&pos===0)ch.slice(0,3).forEach(m=>tone(t,m,spb*3.8,'triangle',.1,2400));
+  if(!intro&&!brk&&(pos===3||pos===7))ch.slice(0,3).forEach(m=>tone(t,m+12,spb*.35,'square',.045,2600));
+  if(mel||brk)tone(t,ch[ARP[pos]]+24,spb*.4,'triangle',brk?.1:.13,4000);
+}
+function scheduler(){
+  const h=spb/2;
+  while(t0+step*h<ctx.currentTime+.12){if(step>=BARS*8)break;playStep(step,t0+step*h);step++}
+}
+const lat=()=>ctx?(ctx.outputLatency||ctx.baseLatency||0):0;
+const beatPos=()=>(ctx.currentTime-lat()-t0)/spb;
+
+function start(){
+  if(!ctx)initAudio();
+  ctx.resume?.();
+  song=SONGS[si];spb=60/song.bpm;
+  t0=ctx.currentTime+.15+spb*4;step=-8;lastBeatSeen=-99;finished=false;
+  D.forEach(d=>Object.assign(d,{score:0,combo:0,maxc:0,perf:0,good:0,lastBeat:-99,hype:0}));
+  playing=true;clearInterval(timer);timer=setInterval(scheduler,25);scheduler();
+  $('res').hidden=true;$('go').textContent='Stop';$('go').classList.add('stop');
+}
+function stop(){playing=false;clearInterval(timer);$('go').textContent='Start the music';$('go').classList.remove('stop');$('count').textContent='';hearts.flat().forEach(h=>h.style.display='none')}
+function finish(){
+  stop();finished=true;
+  const [a,b]=D,key=song.name;
+  const top=Math.max(a.score,b.score);
+  if(top>(best[key]||0)){best[key]=top;try{localStorage.setItem('dollshake-best',JSON.stringify(best))}catch(e){}}
+  $('resT').textContent=a.score===b.score?'It\u2019s a tie':(a.score>b.score?'Sunny':'Jade')+' wins';
+  const rows=[['Score',a.score,b.score],['Perfect shakes',a.perf,b.perf],['Good shakes',a.good,b.good],['Best combo',a.maxc,b.maxc]];
+  $('resB').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')+
+    `<tr><td colspan="3" style="text-align:center;padding-top:10px;color:var(--soft)">Best on ${key}: ${best[key]||0}</td></tr>`;
+  $('res').hidden=false;
+  renderSongs();
+}
+
+/* ---------- shaking ---------- */
+const now=()=>performance.now()/1000;
+function swing(d){
+  d.lst=now();
+  if(!playing){d.hype=Math.min(1,d.hype+.05);return}
+  const bp=beatPos();if(bp<-.5)return;
+  const n=Math.round(bp),err=Math.abs(bp-n)*spb;
+  if(n===d.lastBeat){d.score+=5;return}
+  if(err<.075){d.lastBeat=n;d.combo++;d.perf++;d.score+=Math.round(100*(1+Math.min(d.combo,20)*.1));d.hype=Math.min(1,d.hype+.14);popup(d,'Perfect!','#ffd83d');burst(d,6)}
+  else if(err<.15){d.lastBeat=n;d.combo++;d.good++;d.score+=50;d.hype=Math.min(1,d.hype+.07);popup(d,'Good','#fff')}
+  else{d.combo=0;popup(d,bp<n?'Early':'Late','#ffc2dc')}
+  d.maxc=Math.max(d.maxc,d.combo);
+}
+function shake(d,dir){d.vx=dir*720;d.varm+=dir*-900;d.vhr+=dir*-500;d.vleg+=dir*400;d.ldir=dir;swing(d)}
+
+addEventListener('keydown',e=>{
+  if(e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;
+  const k=e.key.toLowerCase();
+  if(k==='a')shake(D[0],-1);else if(k==='d')shake(D[0],1);
+  else if(k==='arrowleft')shake(D[1],-1);else if(k==='arrowright')shake(D[1],1);
+  else if(k===' '&&!playing&&document.activeElement.tagName!=='BUTTON')start();
+  else return;
+  e.preventDefault();
+});
+const pt=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())};
+svg.addEventListener('pointerdown',e=>{
+  const id=e.target.id;const d=D.find(d=>id===d.k+'hit');if(!d)return;
+  svg.setPointerCapture(e.pointerId);
+  const p=pt(e);d.pid=e.pointerId;d.down=p.x;d.grabbed=false;
+  shake(d,-d.ldir);
+});
+svg.addEventListener('pointermove',e=>{
+  const d=D.find(d=>d.pid===e.pointerId);if(!d)return;const p=pt(e);
+  if(!d.grabbed&&Math.abs(p.x-d.down)>6){d.grabbed=true;d.gx=p.x-d.x}
+  if(d.grabbed)d.tx=Math.max(-110,Math.min(110,p.x-d.gx));
+});
+const up=e=>{const d=D.find(d=>d.pid===e.pointerId);if(d){d.pid=null;d.grabbed=false}};
+svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+
+/* ---------- loop ---------- */
+const spring=(v,x,target,k,c,dt)=>v+(-k*(x-target)-c*v)*dt;
+let last=performance.now(),blinkT=3;
+function frame(ms){
+  const dt=Math.min(.05,(ms-last)/1000);last=ms;
+  let bp=null;
+  if(playing){
+    bp=beatPos();
+    const fb=Math.floor(bp);
+    if(fb!==lastBeatSeen){lastBeatSeen=fb;onBeat(fb)}
+    if(bp>=BARS*4+.5){finish()}
+    $('count').textContent=bp<0?String(Math.ceil(-bp)):(bp<1?'Shake!':'');
+  }
+  blinkT-=dt;const blink=blinkT<0;if(blinkT<-.12)blinkT=2+Math.random()*3;
+  D.forEach(d=>{
+    if(d.grabbed){
+      const nx=d.x+(d.tx-d.x)*Math.min(1,dt*30);d.vx=(nx-d.x)/dt;d.x=nx;
+      if(Math.abs(d.vx)>260){const dir=Math.sign(d.vx);if(dir!==d.ldir){d.ldir=dir;if(now()-d.lst>.11){d.varm+=dir*-500;swing(d)}}}
+    }else{d.vx=spring(d.vx,d.x,0,70,7,dt);d.x+=d.vx*dt;d.x=Math.max(-120,Math.min(120,d.x))}
+    d.varm=spring(d.varm,d.arm,-d.vx*.09,140,5,dt);d.arm+=d.varm*dt;
+    d.vhr=spring(d.vhr,d.hr,-d.vx*.05,45,3.5,dt);d.hr+=d.vhr*dt;
+    d.vleg=spring(d.vleg,d.leg,d.vx*.05,110,5,dt);d.leg+=d.vleg*dt;
+    d.bounce=Math.max(0,d.bounce-dt*5);d.hype=Math.max(0,d.hype-dt*.12);
+    const tilt=Math.max(-32,Math.min(32,d.vx*.035+d.x*.05));
+    const cl=v=>Math.max(-70,Math.min(70,v));
+    d.el.root.setAttribute('transform',`translate(${d.x.toFixed(1)},${(-d.bounce*10).toFixed(1)})`);
+    d.el.body.setAttribute('transform',`rotate(${tilt.toFixed(1)} 0 -192)`);
+    d.el.hair.setAttribute('transform',`rotate(${cl(d.hr*.7).toFixed(1)} 0 -318)`);
+    const sw=Math.sin(ms/1000*Math.PI*(playing?2/spb/2:1))*(4+d.hype*10);
+    d.el.aL.setAttribute('transform',`rotate(${cl(d.arm+18+sw+d.hype*40).toFixed(1)} -22 -260)`);
+    d.el.aR.setAttribute('transform',`rotate(${cl(d.arm-18-sw-d.hype*40).toFixed(1)} 22 -260)`);
+    d.el.lL.setAttribute('transform',`rotate(${cl(d.leg+4).toFixed(1)} -9 -122)`);
+    d.el.lR.setAttribute('transform',`rotate(${cl(d.leg*.7-4).toFixed(1)} 9 -122)`);
+    d.el.eyes.setAttribute('transform',blink?'translate(0 -302) scale(1 .12) translate(0 302)':'');
+    const open=d.hype>.35||Math.abs(d.vx)>500;d.el.open.style.display=open?'':'none';d.el.smile.style.display=open?'none':'';
+    d.el.sh.setAttribute('cx',(d.cx+d.x).toFixed(1));
+    d.el.pt.textContent=d.score.toLocaleString();
+    d.el.cb.textContent=playing?(d.combo>1?`Combo ×${d.combo}`:'Shake on the hearts'):(finished?`Best combo ×${d.maxc}`:'Ready');
+    d.el.hy.style.width=(d.hype*100).toFixed(0)+'%';
+    $('cone'+d.k).setAttribute('opacity',(.06+d.hype*.3).toFixed(2));
+  });
+  // hearts lane
+  D.forEach((d,i)=>{
+    const sgn=i?1:-1;let j=0;
+    if(playing&&bp!==null){
+      for(let n=Math.max(0,Math.ceil(bp-.25));n<=bp+2.2&&n<BARS*4&&j<5;n++){
+        if(n===d.lastBeat)continue;
+        const dist=n-bp,h=hearts[i][j++];
+        h.style.display='';h.setAttribute('transform',`translate(${(400+sgn*dist*110).toFixed(1)},38) scale(${dist<.15&&dist>-.25?1.35:1})`);
+        h.setAttribute('opacity',dist<0?Math.max(0,1+dist*4).toFixed(2):'1');
+      }
+    }
+    for(;j<5;j++)hearts[i][j].style.display='none';
+  });
+  const pulse=playing&&bp>=0?Math.max(0,1-(bp-Math.floor(bp))*3):0;
+  $('ring').setAttribute('r',(17+pulse*5).toFixed(1));
+  // fx
+  pops.forEach(p=>{if(p.t<=0)return;p.t-=dt*1.4;if(p.t<=0){p.el.style.display='none';return}
+    p.el.setAttribute('x',p.x);p.el.setAttribute('y',(215-(1-p.t)*50).toFixed(1));p.el.setAttribute('opacity',Math.min(1,p.t*2).toFixed(2))});
+  sparks.forEach(p=>{if(p.t<=0)return;p.t-=dt*1.3;if(p.t<=0){p.el.style.display='none';return}
+    p.vy+=500*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.el.setAttribute('transform',`translate(${p.x.toFixed(1)},${p.y.toFixed(1)}) scale(${p.t.toFixed(2)})`)});
+  requestAnimationFrame(frame);
+}
+function onBeat(n){
+  if(n<0)return;
+  $('tiles').classList.toggle('flip');$('bulbs').classList.toggle('blink');
+  $('glint').setAttribute('transform',`rotate(${n*45} 400 140)`);
+  D.forEach(d=>{d.bounce=1;if(n-1>=0&&d.lastBeat<n-1&&d.combo>0&&d.lastBeat>-99)d.combo=0;if(d.hype>.6)burst(d,2)});
+}
+
+/* ---------- controls ---------- */
+function renderSongs(){
+  $('songs').innerHTML=SONGS.map((s,i)=>`<button data-i="${i}" aria-pressed="${i===si}">${s.name}<small>${s.bpm} bpm${best[s.name]?' · best '+best[s.name]:''}</small></button>`).join('');
+}
+$('songs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;si=+b.dataset.i;renderSongs();if(playing)start()});
+$('go').addEventListener('click',()=>playing?stop():start());
+$('again').addEventListener('click',start);
+
+function boot(data){
+  if(data&&Number.isInteger(data.si)&&SONGS[data.si])si=data.si;
+  renderSongs();requestAnimationFrame(frame);
+}
+window.claude?.hot?.snapshot?.(()=>({si}));
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
