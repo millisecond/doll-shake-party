@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Doll shake party</title>
-<meta name="claude:search" content="A music game where two fashion dolls stand on a pink disco stage and you shake them in time to a synth-pop song. Tap keys, tap the dolls or grab and wiggle them when the hearts reach the ring to score perfect shakes and build combos. One player can shake both dolls or two players can battle side by side. A rhythm game and dance party toy with disco ball, marquee lights and sparkles.">
+<meta name="claude:search" content="A music game where two fashion dolls stand on a pink disco stage and you shake them in time to a synth-pop song. First you roll a six-sided die and pick the matching number from six buttons to unlock the game. Tap keys, tap the dolls or grab and wiggle them when the hearts reach the ring to score perfect shakes and build combos. One player can shake both dolls or two players can battle side by side. A rhythm game and dance party toy with disco ball, marquee lights and sparkles.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
@@ -59,6 +59,25 @@ kbd{font:inherit;font-weight:900;background:var(--card);border-radius:6px;paddin
 .bulb{fill:#fff6c9}.blink .b1,.b0{fill:#fff6c9}.blink .b0,.b1{fill:#c9607f}
 .pop{font:900 30px Nunito,sans-serif;text-anchor:middle;paint-order:stroke;stroke:#4a0632;stroke-width:7px;stroke-linejoin:round}
 #hearts,#fx,#count{pointer-events:none}
+#gate{position:absolute;inset:0;display:grid;place-items:center;background:rgba(40,0,25,.5);padding:12px;overflow:auto}
+#gate[hidden]{display:none}
+#gate>div{background:var(--card);border-radius:24px;padding:18px 22px;text-align:center;max-width:400px;width:100%}
+#gate h2{font:400 clamp(26px,4.5vw,38px)/1.1 Pacifico,cursive;margin:0;color:var(--hot)}
+#gate p{margin:4px 0 10px;font-weight:700;font-size:18px}
+.die{width:clamp(84px,18vw,120px);aspect-ratio:1;margin:12px auto;background:#fff;border-radius:20%;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:12%;box-shadow:inset -5px -7px 0 rgba(0,0,0,.08),0 6px 0 #c9607f}
+.die i{width:70%;aspect-ratio:1;border-radius:50%;place-self:center}
+.die i.on{background:#4a0632}
+.die.idle i.on{background:#e6b3cc}
+.rolling{animation:tumble .18s linear infinite}
+@keyframes tumble{0%,100%{transform:rotate(-14deg) scale(.94)}50%{transform:rotate(14deg) scale(1.06)}}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.nums button{font-size:28px;font-weight:900;min-height:56px;background:light-dark(#ffe1ef,#5a1744)}
+.nums[hidden]{display:none}
+#roll,#dance{background:var(--hot);color:#fff;font-size:20px;font-weight:900;padding-inline:32px}
+.nope{animation:nope .35s}
+@keyframes nope{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+#go:disabled{opacity:.5;cursor:not-allowed}
+@media(prefers-reduced-motion:reduce){.rolling,.nope{animation:none}}
 #count{font:400 92px Pacifico,cursive;text-anchor:middle;fill:#fff;paint-order:stroke;stroke:#4a0632;stroke-width:10px}
 @media(prefers-reduced-motion:reduce){.flip .ta{fill:var(--tileA)}.flip .tb{fill:var(--tileB)}}
 </style>
@@ -102,6 +121,14 @@ kbd{font:inherit;font-weight:900;background:var(--card);border-radius:6px;paddin
       <g id="fx"></g>
       <text id="count" x="400" y="300"></text>
     </svg>
+    <div id="gate"><div>
+      <h2>Roll the die</h2>
+      <div class="die idle" id="die" aria-live="polite" aria-label="Die"></div>
+      <p id="gmsg">Roll it, then count the dots.</p>
+      <button id="roll">Roll</button>
+      <div class="nums" id="nums" role="group" aria-label="How many dots?" hidden></div>
+      <button id="dance" hidden>Let’s dance</button>
+    </div></div>
     <div id="res" hidden><div>
       <h2 id="resT">Sunny wins</h2>
       <table><thead><tr><td></td><th style="color:var(--hot)">Sunny</th><th style="color:var(--teal)">Jade</th></tr></thead>
@@ -111,7 +138,7 @@ kbd{font:inherit;font-weight:900;background:var(--card);border-radius:6px;paddin
   </div>
   <div class="controls">
     <div class="songs" id="songs" role="group" aria-label="Song"></div>
-    <button id="go">Start the music</button>
+    <button id="go" disabled>Start the music</button>
     <p class="keys">Sunny: <kbd>A</kbd> <kbd>D</kbd> &nbsp;·&nbsp; Jade: <kbd>←</kbd> <kbd>→</kbd> &nbsp;·&nbsp; or tap a doll, or grab it and wiggle. Two players can share one keyboard or one screen.</p>
   </div>
 </main>
@@ -288,7 +315,7 @@ addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
   if(k==='a')shake(D[0],-1);else if(k==='d')shake(D[0],1);
   else if(k==='arrowleft')shake(D[1],-1);else if(k==='arrowright')shake(D[1],1);
-  else if(k===' '&&!playing&&document.activeElement.tagName!=='BUTTON')start();
+  else if(k===' '&&!playing&&passed&&document.activeElement.tagName!=='BUTTON')start();
   else return;
   e.preventDefault();
 });
@@ -385,11 +412,42 @@ $('songs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 $('go').addEventListener('click',()=>playing?stop():start());
 $('again').addEventListener('click',start);
 
+/* ---------- dice gate ---------- */
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+let face=0,passed=false;
+const showFace=n=>{$('die').innerHTML=Array.from({length:9},(_,i)=>`<i class="${PIPS[n].includes(i)?'on':''}"></i>`).join('')};
+showFace(5);
+const unlock=()=>{passed=true;$('gate').hidden=true;$('go').disabled=false};
+$('roll').addEventListener('click',()=>{
+  const die=$('die'),fast=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  $('roll').hidden=true;die.classList.remove('idle');$('gmsg').textContent='Rolling…';
+  face=1+Math.floor(Math.random()*6);
+  let k=0;die.classList.toggle('rolling',!fast);
+  const spin=setInterval(()=>{
+    if(++k>=(fast?1:11)){clearInterval(spin);die.classList.remove('rolling');showFace(face);
+      $('gmsg').textContent='How many dots?';$('nums').hidden=false;$('nums').querySelector('button').focus();return}
+    showFace(1+Math.floor(Math.random()*6));
+  },85);
+});
+$('nums').innerHTML=[1,2,3,4,5,6].map(n=>`<button data-n="${n}">${n}</button>`).join('');
+$('nums').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(+b.dataset.n===face){
+    $('nums').hidden=true;$('gmsg').textContent=`Yes! ${face} ${face===1?'dot':'dots'}.`;
+    $('dance').hidden=false;$('dance').focus();
+  }else{
+    $('gmsg').textContent='Not quite. Count the dots again.';
+    b.classList.remove('nope');void b.offsetWidth;b.classList.add('nope');
+  }
+});
+$('dance').addEventListener('click',()=>{unlock();start()});
+
 function boot(data){
   if(data&&Number.isInteger(data.si)&&SONGS[data.si])si=data.si;
+  if(data&&data.passed)unlock();
   renderSongs();requestAnimationFrame(frame);
 }
-window.claude?.hot?.snapshot?.(()=>({si}));
+window.claude?.hot?.snapshot?.(()=>({si,passed}));
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
 </script>
