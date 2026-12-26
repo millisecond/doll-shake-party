@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Doll shake party</title>
-<meta name="claude:search" content="A music game for young children where two fashion dolls on a pink disco stage are shaken in time to nursery rhymes played over a dance beat: Twinkle Twinkle, Baa Baa Black Sheep, Mary Had a Little Lamb, Row Row Row Your Boat and Old MacDonald, each picked by picture. No reading needed: tap a die to roll it and pick the matching number to start, and the music pauses between verses for another roll. Shake the dolls with keys, taps or by wiggling them when the hearts reach the ring; the results show a crown over the winner. A rhythm game and dance party toy with disco ball and sparkles.">
+<meta name="claude:search" content="A music game for young children where two fashion dolls on a pink disco stage are shaken in time to nursery rhymes played over a dance beat: Twinkle Twinkle, Baa Baa Black Sheep, Mary Had a Little Lamb, Row Row Row Your Boat and Old MacDonald, each picked by picture. No reading needed: tap a blank die to roll it and pick the matching number, then the dolls dance wildly on their own for about five seconds before the die comes back. Shake the dolls with keys, taps or by wiggling them when the hearts reach the ring; the results show a crown over the winner. A rhythm game and dance party toy with disco ball and sparkles.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
@@ -180,11 +180,13 @@ function sheep(wool,line,face,extra){
    `<ellipse cx="10" cy="22" rx="6" ry="7.5" fill="${face}" stroke="${line}" stroke-width="1.5"/><circle cx="8.5" cy="21" r="1.4" fill="${line===`#2b2530`?'#fff':line}"/>`+extra;
 }
 const NOTE={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+/* each turn: roll the die, then about this many seconds of dancing (rounded to whole bars) */
+const DANCE_SECS=5;
 SONGS.forEach(s=>{
   s.spBar=4*s.sub;s.notes={};let k=0;
   s.mel.split(' ').forEach(tok=>{const [n,d]=tok.split(':');s.notes[k]=[12*(+n[1]+1)+NOTE[n[0]],+d];k+=+d});
-  s.L=k/s.spBar;s.chords=s.ch.split(' ').map(c=>CH[c]);s.bars=2+s.reps*s.L;
-  s.rolls=[];let last=0;for(let i=1;i<s.reps;i++){const b=2+i*s.L;if(b-last>=10){s.rolls.push(b);last=b}}
+  s.L=k/s.spBar;s.chords=s.ch.split(' ').map(c=>CH[c]);s.bars=s.reps*s.L;
+  s.burst=Math.max(1,Math.round(DANCE_SECS/(4*60/s.bpm)));
 });
 const PLAY='<svg viewBox="0 0 24 24"><path d="M7,4 L20,12 L7,20Z" fill="currentColor"/></svg>';
 const STOP='<svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/></svg>';
@@ -313,7 +315,7 @@ function playStep(n,t){
   const S=song,sb=S.spBar,sub=S.sub,h=spb/sub;
   if(n<0){if(n%sub===0)nz(t,.06,'highpass',5000,.35);return}
   const bar=Math.floor(n/sb),pos=n%sb,onBeat=pos%sub===0,beat=Math.floor(pos/sub);
-  const intro=bar<2,tn=n-2*sb,tbar=intro?0:Math.floor(tn/sb)%S.L;
+  const intro=false,tn=n,tbar=Math.floor(tn/sb)%S.L;
   const ch=S.chords[tbar*2+(pos<sb/2?0:1)];
   if(onBeat)kick(t);
   if(onBeat&&(beat===1||beat===3)&&!intro){nz(t,.18,'bandpass',1600,.45);nz(t+.012,.12,'bandpass',1100,.25)}
@@ -327,17 +329,16 @@ function scheduler(){
   const h=spb/song.sub,sb=song.spBar;
   while(t0+step*h<ctx.currentTime+.12){if(step>=song.bars*sb||paused||step>=rollBar*sb)break;playStep(step,t0+step*h);step++}
 }
-/* the music pauses for a die re-roll between verses (song.rolls lists the bars) */
-let paused=false,rollIdx=0,rollBar=Infinity,holdTill=0;
+/* after song.burst bars of dancing the music pauses for a die re-roll, then carries on */
+let paused=false,rollBar=Infinity,holdTill=0;
 function pauseForRoll(){
   paused=true;$('count').textContent='';hearts.flat().forEach(h=>h.style.display='none');
   resetGate();
 }
 function resumeFromRoll(){
   const B=rollBar*4;
-  t0=ctx.currentTime+.15+4*spb-B*spb;
-  for(let i=0;i<4;i++)nz(t0+(B-4+i)*spb,.06,'highpass',5000,.35);
-  holdTill=B;rollIdx++;rollBar=song.rolls[rollIdx]??Infinity;paused=false;lastBeatSeen=Math.floor(beatPos());
+  t0=ctx.currentTime+.1-B*spb;
+  holdTill=B;rollBar+=song.burst;paused=false;lastBeatSeen=B-1;
   $('gate').hidden=true;
 }
 const lat=()=>ctx?(ctx.outputLatency||ctx.baseLatency||0):0;
@@ -347,8 +348,8 @@ function start(){
   if(!ctx)initAudio();
   ctx.resume?.();
   song=SONGS[si];spb=60/song.bpm;
-  t0=ctx.currentTime+.15+spb*4;step=-4*song.sub;lastBeatSeen=-99;finished=false;
-  paused=false;rollIdx=0;rollBar=song.rolls[0]??Infinity;holdTill=0;$('gate').hidden=true;
+  t0=ctx.currentTime+.1;step=0;lastBeatSeen=-1;finished=false;
+  paused=false;rollBar=song.burst;holdTill=0;$('gate').hidden=true;
   D.forEach(d=>Object.assign(d,{score:0,combo:0,maxc:0,perf:0,good:0,lastBeat:-99,hype:0}));
   playing=true;clearInterval(timer);timer=setInterval(scheduler,25);scheduler();
   $('res').hidden=true;setGo(true);
@@ -421,7 +422,6 @@ function frame(ms){
     if(fb!==lastBeatSeen){lastBeatSeen=fb;onBeat(fb)}
     if(bp>=song.bars*4+.5){finish()}
     else if(bp>=rollBar*4)pauseForRoll();
-    else $('count').textContent=bp<holdTill?String(Math.min(4,Math.ceil(holdTill-bp))):(bp<holdTill+1?'Shake!':'');
   }
   if(paused)bp=null;
   blinkT-=dt;const blink=blinkT<0;if(blinkT<-.12)blinkT=2+Math.random()*3;
@@ -478,7 +478,14 @@ function onBeat(n){
   if(n<holdTill)return;
   $('tiles').classList.toggle('flip');$('bulbs').classList.toggle('blink');
   $('glint').setAttribute('transform',`rotate(${n*45} 400 140)`);
-  D.forEach(d=>{d.bounce=1;if(n-1>=0&&d.lastBeat<n-1&&d.combo>0&&d.lastBeat>-99)d.combo=0;if(d.hype>.6)burst(d,2)});
+  /* the dolls dance on their own: swing toward and away from each other, jump, arms up */
+  const dir=n%2?1:-1;
+  D.forEach((d,i)=>{
+    d.bounce=1.8;d.hype=Math.max(d.hype,.8);
+    if(!d.grabbed){const s=i?-dir:dir;d.vx+=s*850;d.varm-=s*900;d.vhr-=s*500;d.vleg+=s*650}
+    if(n-1>=0&&d.lastBeat<n-1&&d.combo>0&&d.lastBeat>-99)d.combo=0;
+    burst(d,3);
+  });
 }
 
 /* ---------- controls ---------- */
@@ -490,17 +497,17 @@ $('go').addEventListener('click',()=>playing?stop():start());
 $('again').addEventListener('click',start);
 
 /* ---------- dice gate ---------- */
-const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+const PIPS={0:[],1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 let face=0,passed=false;
 const showFace=n=>{$('die').innerHTML=Array.from({length:9},(_,i)=>`<i class="${PIPS[n].includes(i)?'on':''}"></i>`).join('')};
-showFace(5);
+showFace(0);
 const unlock=()=>{passed=true;$('gate').hidden=true;$('go').disabled=false};
 const sfx=fn=>{try{if(!ctx)initAudio();ctx.resume?.();fn(ctx.currentTime+.01)}catch(e){}};
 let rolled=false,won=false;
 function resetGate(){
   rolled=false;won=false;
   const die=$('die');die.className='die idle';die.setAttribute('aria-label','Roll the die');
-  showFace(1+Math.floor(Math.random()*6));
+  showFace(0);
   $('nums').hidden=true;$('nums').querySelectorAll('button').forEach(b=>b.className='');
   $('gcard').querySelectorAll('.conf').forEach(c=>c.remove());
   const g=$('gate');g.classList.remove('bye');g.hidden=false;
